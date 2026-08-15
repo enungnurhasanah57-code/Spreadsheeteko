@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spreadsheet & Olah Data Pendapatan Nasional</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .grid-cell:focus { outline: 2px solid #3b82f6; background-color: #eff6ff; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-indigo-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-indigo-700 rounded-lg">
+                    <i class="fa-solid font-bold fa-calculator text-2xl text-amber-400"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Spreadsheet Pendapatan Nasional</h1>
+                    <p class="text-xs text-indigo-200">Media Pembelajaran & Pengolahan Data Ekonomi Macro</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="loadPresetData('lengkap')" class="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-600 text-xs font-semibold rounded-md transition border border-indigo-500 flex items-center gap-1.5">
+                    <i class="fa-solid fa-folder-open text-amber-300"></i> Load Preset Soal
+                </button>
+                <button onclick="exportDataCSV()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-md transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-csv"></i> Ekspor CSV
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full">
+        <!-- Navigation Tabs -->
+        <div class="flex border-b border-slate-200 overflow-x-auto mb-6 bg-white rounded-t-xl p-1 shadow-sm">
+            <button onclick="switchTab('konsep')" id="tab-konsep" class="tab-btn active px-4 py-2.5 font-medium text-sm rounded-lg whitespace-nowrap transition flex items-center gap-2 bg-indigo-50 text-indigo-700 border-b-2 border-indigo-600">
+                <i class="fa-solid fa-layer-group"></i> 1. Konsep Berantai (GDP -> DI)
+            </button>
+            <button onclick="switchTab('pendekatan')" id="tab-pendekatan" class="tab-btn px-4 py-2.5 font-medium text-sm rounded-lg whitespace-nowrap text-slate-600 hover:bg-slate-100 transition flex items-center gap-2">
+                <i class="fa-solid fa-chart-pie"></i> 2. 3 Pendekatan GDP
+            </button>
+            <button onclick="switchTab('perkapita')" id="tab-perkapita" class="tab-btn px-4 py-2.5 font-medium text-sm rounded-lg whitespace-nowrap text-slate-600 hover:bg-slate-100 transition flex items-center gap-2">
+                <i class="fa-solid fa-users text-sm"></i> 3. Pendapatan Per Kapita
+            </button>
+            <button onclick="switchTab('grid')" id="tab-grid" class="tab-btn px-4 py-2.5 font-medium text-sm rounded-lg whitespace-nowrap text-slate-600 hover:bg-slate-100 transition flex items-center gap-2">
+                <i class="fa-solid fa-table"></i> 4. Mini Spreadsheet Custom
+            </button>
+            <button onclick="switchTab('rumus')" id="tab-rumus" class="tab-btn px-4 py-2.5 font-medium text-sm rounded-lg whitespace-nowrap text-slate-600 hover:bg-slate-100 transition flex items-center gap-2">
+                <i class="fa-solid fa-book"></i> Ringkasan Rumus
+            </button>
+        </div>
+
+        <!-- TAB 1: KONSEP BERANTAI -->
+        <div id="content-konsep" class="tab-content block space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Input Panel -->
+                <div class="lg:col-span-6 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex justify-between items-center border-b pb-3">
+                        <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-pen-to-square text-indigo-600"></i> Input Components (Dalam Miliar Rp / $)
+                        </h2>
+                        <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-1 rounded font-mono">Input Data</span>
+                    </div>
+
+                    <div class="space-y-3 text-sm">
+                        <div>
+                            <label class="block font-medium text-slate-700 mb-1">PDB / GDP (Produk Domestik Bruto)</label>
+                            <input type="number" id="in-gdp" value="500000" oninput="calculateKonsep()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Pendapatan WNI di Luar Negeri (+)</label>
+                                <input type="number" id="in-wni-luar" value="45000" oninput="calculateKonsep()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Pendapatan WNA di DN (-)</label>
+                                <input type="number" id="in-wna-dalam" value="60000" oninput="calculateKonsep()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Penyusutan / Depresiasi (-)</label>
+                            <input type="number" id="in-depresiasi" value="25000" oninput="calculateKonsep()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Pajak Tidak Langsung (-)</label>
+                                <input type="number" id="in-pajak-tl" value="15000" oninput="calculateKonsep()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Subsidi (+)</label>
+                                <input type="number" id="in-subsidi" value="5000" oninput="calculateKonsep()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-600 mb-1">Laba Ditahan (-)</label>
+                                <input type="number" id="in-laba-ditahan" value="8000" oninput="calculateKonsep()" class="w-full px-2 py-1.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-600 mb-1">Pajak Perseroan (-)</label>
+                                <input type="number" id="in-pajak-perseroan" value="6000" oninput="calculateKonsep()" class="w-full px-2 py-1.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-600 mb-1">Iuran Asuransi/Sosial (-)</label>
+                                <input type="number" id="in-iuran" value="4000" oninput="calculateKonsep()" class="w-full px-2 py-1.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300 text-xs">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Transfer Payment (+)</label>
+                                <input type="number" id="in-transfer" value="10000" oninput="calculateKonsep()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Pajak Langsung (-)</label>
+                                <input type="number" id="in-pajak-langsung" value="12000" oninput="calculateKonsep()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Output Calculation Chain Panel -->
+                <div class="lg:col-span-6 space-y-4">
+                    <div class="bg-slate-900 text-white p-5 rounded-xl shadow-md border border-slate-800 space-y-3">
+                        <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                            <h2 class="text-base font-semibold text-amber-400 flex items-center gap-2">
+                                <i class="fa-solid fa-list-check"></i> Hasil Perhitungan Hierarki Konsep
+                            </h2>
+                            <span class="text-xs bg-indigo-900 text-indigo-200 px-2 py-0.5 rounded border border-indigo-700">Auto Computed</span>
+                        </div>
+
+                        <div class="space-y-2.5 font-mono text-sm">
+                            <div class="p-2.5 bg-slate-800/80 rounded-lg flex justify-between items-center border border-slate-700">
+                                <div>
+                                    <div class="font-semibold text-blue-400">1. GDP (Gross Domestic Product)</div>
+                                    <div class="text-[11px] text-slate-400">Produk Domestik Bruto</div>
+                                </div>
+                                <div class="text-base font-bold text-white" id="out-gdp">0</div>
+                            </div>
+
+                            <div class="p-2.5 bg-slate-800/80 rounded-lg flex justify-between items-center border border-slate-700">
+                                <div>
+                                    <div class="font-semibold text-teal-400">2. GNP (Gross National Product)</div>
+                                    <div class="text-[11px] text-slate-400">GDP + (Pendapatan Netto Luar Negeri)</div>
+                                </div>
+                                <div class="text-base font-bold text-white" id="out-gnp">0</div>
+                            </div>
+
+                            <div class="p-2.5 bg-slate-800/80 rounded-lg flex justify-between items-center border border-slate-700">
+                                <div>
+                                    <div class="font-semibold text-emerald-400">3. NNP (Net National Product)</div>
+                                    <div class="text-[11px] text-slate-400">GNP - Penyusutan</div>
+                                </div>
+                                <div class="text-base font-bold text-white" id="out-nnp">0</div>
+                            </div>
+
+                            <div class="p-2.5 bg-slate-800/80 rounded-lg flex justify-between items-center border border-slate-700">
+                                <div>
+                                    <div class="font-semibold text-amber-400">4. NNI (Net National Income)</div>
+                                    <div class="text-[11px] text-slate-400">NNP - Pajak Tak Langsung + Subsidi</div>
+                                </div>
+                                <div class="text-base font-bold text-white" id="out-nni">0</div>
+                            </div>
+
+                            <div class="p-2.5 bg-slate-800/80 rounded-lg flex justify-between items-center border border-slate-700">
+                                <div>
+                                    <div class="font-semibold text-orange-400">5. PI (Personal Income)</div>
+                                    <div class="text-[11px] text-slate-400">(NNI + Transfer) - (Laba Dt. + Pajak Pers. + Iuran)</div>
+                                </div>
+                                <div class="text-base font-bold text-white" id="out-pi">0</div>
+                            </div>
+
+                            <div class="p-2.5 bg-indigo-950 rounded-lg flex justify-between items-center border border-indigo-500/50">
+                                <div>
+                                    <div class="font-semibold text-indigo-300">6. DI (Disposable Income)</div>
+                                    <div class="text-[11px] text-slate-300">PI - Pajak Langsung (Siap Dibelanjakan)</div>
+                                </div>
+                                <div class="text-lg font-black text-amber-400" id="out-di">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Waterfall Chart -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Visualisasi Perubahan Nilai (Visual Chart)</h3>
+                        <div class="h-48">
+                            <canvas id="konsepChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: 3 PENDEKATAN -->
+        <div id="content-pendekatan" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Pendekatan Pengeluaran -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="w-8 h-8 bg-blue-100 text-blue-700 rounded-lg flex items-center justify-center font-bold text-sm">1</span>
+                            <div>
+                                <h3 class="font-bold text-slate-800">Pendekatan Pengeluaran</h3>
+                                <p class="text-xs text-slate-500">Expenditure Approach</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-lg text-xs font-mono text-slate-600 mb-4 border border-slate-200">
+                            Rumus: <strong>Y = C + I + G + (X - M)</strong>
+                        </div>
+                        <div class="space-y-3 text-xs">
+                            <div>
+                                <label class="block text-slate-600 mb-1">Konsumsi Rumah Tangga (C)</label>
+                                <input type="number" id="peng-c" value="280000" oninput="calcPendekatan()" class="w-full px-3 py-1.5 border rounded border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 mb-1">Investasi Perusahaan (I)</label>
+                                <input type="number" id="peng-i" value="120000" oninput="calcPendekatan()" class="w-full px-3 py-1.5 border rounded border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 mb-1">Pengeluaran Pemerintah (G)</label>
+                                <input type="number" id="peng-g" value="95000" oninput="calcPendekatan()" class="w-full px-3 py-1.5 border rounded border-slate-300">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-slate-600 mb-1">Ekspor (X)</label>
+                                    <input type="number" id="peng-x" value="65000" oninput="calcPendekatan()" class="w-full px-2 py-1.5 border rounded border-slate-300">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-600 mb-1">Impor (M)</label>
+                                    <input type="number" id="peng-m" value="45000" oninput="calcPendekatan()" class="w-full px-2 py-1.5 border rounded border-slate-300">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 pt-3 border-t border-slate-100">
+                        <div class="text-xs text-slate-500">Total Pendapatan Nasional (Y):</div>
+                        <div class="text-xl font-bold text-blue-600 font-mono" id="out-pengeluaran">0</div>
+                    </div>
+                </div>
+
+                <!-- Pendekatan Pendapatan -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="w-8 h-8 bg-emerald-100 text-emerald-700 rounded-lg flex items-center justify-center font-bold text-sm">2</span>
+                            <div>
+                                <h3 class="font-bold text-slate-800">Pendekatan Pendapatan</h3>
+                                <p class="text-xs text-slate-500">Income Approach</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-lg text-xs font-mono text-slate-600 mb-4 border border-slate-200">
+                            Rumus: <strong>Y = r + w + i + p</strong>
+                        </div>
+                        <div class="space-y-3 text-xs">
+                            <div>
+                                <label class="block text-slate-600 mb-1">Sewa Tanah/Properti (r - Rent)</label>
+                                <input type="number" id="pend-r" value="85000" oninput="calcPendekatan()" class="w-full px-3 py-1.5 border rounded border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 mb-1">Upah/Gaji Tenaga Kerja (w - Wage)</label>
+                                <input type="number" id="pend-w" value="230000" oninput="calcPendekatan()" class="w-full px-3 py-1.5 border rounded border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 mb-1">Bunga Modal (i - Interest)</label>
+                                <input type="number" id="pend-i" value="70000" oninput="calcPendekatan()" class="w-full px-3 py-1.5 border rounded border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 mb-1">Laba/Keuntungan Usaha (p - Profit)</label>
+                                <input type="number" id="pend-p" value="130000" oninput="calcPendekatan()" class="w-full px-3 py-1.5 border rounded border-slate-300">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 pt-3 border-t border-slate-100">
+                        <div class="text-xs text-slate-500">Total Pendapatan Nasional (Y):</div>
+                        <div class="text-xl font-bold text-emerald-600 font-mono" id="out-pendapatan">0</div>
+                    </div>
+                </div>
+
+                <!-- Pendekatan Produksi -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="w-8 h-8 bg-amber-100 text-amber-700 rounded-lg flex items-center justify-center font-bold text-sm">3</span>
+                            <div>
+                                <h3 class="font-bold text-slate-800">Pendekatan Produksi</h3>
+                                <p class="text-xs text-slate-500">Production / Value Added</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-lg text-xs font-mono text-slate-600 mb-4 border border-slate-200">
+                            Rumus: <strong>Y = ∑ (Nilai Tambah / VA)</strong>
+                        </div>
+                        <div class="space-y-2 text-xs">
+                            <table class="w-full text-left text-slate-600">
+                                <thead>
+                                    <tr class="border-b">
+                                        <th class="pb-1 font-semibold">Sektor</th>
+                                        <th class="pb-1 font-semibold w-24">Output</th>
+                                        <th class="pb-1 font-semibold w-24">Input/NT</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="py-1">1. Pertanian</td>
+                                        <td><input type="number" id="prod-o1" value="120000" oninput="calcPendekatan()" class="w-full p-1 border rounded text-xs"></td>
+                                        <td><input type="number" id="prod-v1" value="40000" oninput="calcPendekatan()" class="w-full p-1 border rounded text-xs"></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-1">2. Industri</td>
+                                        <td><input type="number" id="prod-o2" value="250000" oninput="calcPendekatan()" class="w-full p-1 border rounded text-xs"></td>
+                                        <td><input type="number" id="prod-v2" value="110000" oninput="calcPendekatan()" class="w-full p-1 border rounded text-xs"></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-1">3. Jasa-jasa</td>
+                                        <td><input type="number" id="prod-o3" value="180000" oninput="calcPendekatan()" class="w-full p-1 border rounded text-xs"></td>
+                                        <td><input type="number" id="prod-v3" value="95000" oninput="calcPendekatan()" class="w-full p-1 border rounded text-xs"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <p class="text-[11px] text-slate-400 italic mt-2">*Nilai Tambah = Output dikurangi Antara (Input Bahan)</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 pt-3 border-t border-slate-100">
+                        <div class="text-xs text-slate-500">Total Produk Domestik Bruto (Y):</div>
+                        <div class="text-xl font-bold text-amber-600 font-mono" id="out-produksi">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: PENDAPATAN PER KAPITA -->
+        <div id="content-perkapita" class="tab-content hidden space-y-6">
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-calculator text-indigo-600"></i> Simulator Pendapatan Per Kapita
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-4 text-sm">
+                        <div>
+                            <label class="block font-medium text-slate-700 mb-1">Pendapatan Nasional Total (GNP / GDP)</label>
+                            <input type="number" id="pk-gdp" value="515000000000" oninput="calcPerKapita()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300 font-mono">
+                            <span class="text-xs text-slate-500">Contoh: 515.000.000.000 (Mata uang USD / IDR)</span>
+                        </div>
+                        <div>
+                            <label class="block font-medium text-slate-700 mb-1">Jumlah Penduduk (Jiwa)</label>
+                            <input type="number" id="pk-pop" value="275000000" oninput="calcPerKapita()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 border-slate-300 font-mono">
+                            <span class="text-xs text-slate-500">Contoh: 275.000.000 Jiwa</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 text-white p-6 rounded-xl flex flex-col justify-between">
+                        <div>
+                            <div class="text-xs uppercase text-slate-400 font-semibold tracking-wider">Rumus</div>
+                            <div class="text-sm font-mono text-amber-400 mt-1">Pendapatan Per Kapita = Total Pendapatan / Jumlah Penduduk</div>
+                            <hr class="border-slate-800 my-4">
+                            <div class="text-slate-300 text-xs">Hasil Pendapatan Rata-Rata Per Orang:</div>
+                            <div class="text-3xl font-extrabold text-emerald-400 mt-2 font-mono" id="pk-result">0</div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800 text-xs text-slate-400" id="pk-category">
+                            Kategori Bank Dunia: <span class="text-white font-semibold">Menengah Ke Atas / Ke Bawah</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: MINI SPREADSHEET GRID -->
+        <div id="content-grid" class="tab-content hidden space-y-4">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-table-cells text-indigo-600"></i> Grid Spreadsheet Interaktif (Dapat Diedit)
+                        </h2>
+                        <p class="text-xs text-slate-500">Klik sel mana saja untuk mengedit angka. Baris Total dihitung secara otomatis!</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="addRow()" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-md border border-indigo-200 flex items-center gap-1">
+                            <i class="fa-solid fa-plus"></i> Tambah Baris
+                        </button>
+                        <button onclick="resetSpreadsheet()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-md flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-left"></i> Reset Tabel
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                    <table class="w-full text-sm text-left border-collapse" id="spreadsheet-table">
+                        <thead class="bg-slate-100 text-slate-700 text-xs uppercase font-semibold">
+                            <tr>
+                                <th class="p-3 border-b border-r w-12 text-center">No</th>
+                                <th class="p-3 border-b border-r min-w-[160px]">Komponen / Kategori</th>
+                                <th class="p-3 border-b border-r min-w-[140px] text-right">Nilai (Tahun 2024)</th>
+                                <th class="p-3 border-b border-r min-w-[140px] text-right">Nilai (Tahun 2025)</th>
+                                <th class="p-3 border-b text-right min-w-[140px]">Pertumbuhan (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sheet-body" class="divide-y divide-slate-200 font-mono text-xs">
+                            <!-- Rows loaded via JavaScript -->
+                        </tbody>
+                        <tfoot class="bg-indigo-900 text-white font-mono font-bold text-xs">
+                            <tr>
+                                <td class="p-3 text-center border-r border-indigo-800" colspan="2">TOTAL PENDAPATAN (Y)</td>
+                                <td class="p-3 text-right border-r border-indigo-800 text-amber-300" id="foot-val-2024">0</td>
+                                <td class="p-3 text-right border-r border-indigo-800 text-amber-300" id="foot-val-2025">0</td>
+                                <td class="p-3 text-right text-emerald-300" id="foot-growth">0%</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: RINGKASAN RUMUS -->
+        <div id="content-rumus" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+                    <h3 class="font-bold text-slate-800 text-sm border-b pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-link text-indigo-600"></i> Urutan Konsep Berantai
+                    </h3>
+                    <ul class="text-xs space-y-2 text-slate-600">
+                        <li class="bg-slate-50 p-2 rounded"><strong>GNP</strong> = GDP + Pendapatan Netto Luar Negeri</li>
+                        <li class="bg-slate-50 p-2 rounded"><strong>NNP</strong> = GNP - Depresiasi (Penyusutan)</li>
+                        <li class="bg-slate-50 p-2 rounded"><strong>NNI</strong> = NNP - Pajak Tidak Langsung + Subsidi</li>
+                        <li class="bg-slate-50 p-2 rounded"><strong>PI</strong> = (NNI + Transfer Payment) - (Laba Ditahan + Pajak Perseroan + Iuran Asuransi)</li>
+                        <li class="bg-slate-50 p-2 rounded"><strong>DI</strong> = PI - Pajak Langsung</li>
+                    </ul>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+                    <h3 class="font-bold text-slate-800 text-sm border-b pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-calculator text-indigo-600"></i> Rumus 3 Pendekatan Utama
+                    </h3>
+                    <div class="space-y-2 text-xs text-slate-600">
+                        <div class="p-2.5 bg-blue-50 text-blue-900 rounded border border-blue-100">
+                            <strong>1. Pendekatan Pengeluaran:</strong><br>
+                            <code>Y = C + I + G + (X - M)</code><br>
+                            <span class="text-[11px] text-blue-700">C: Konsumsi, I: Investasi, G: Pengeluaran Pemerintah, X: Ekspor, M: Impor</span>
+                        </div>
+                        <div class="p-2.5 bg-emerald-50 text-emerald-900 rounded border border-emerald-100">
+                            <strong>2. Pendekatan Pendapatan:</strong><br>
+                            <code>Y = r + w + i + p</code><br>
+                            <span class="text-[11px] text-emerald-700">r: Sewa (Rent), w: Upah (Wage), i: Bunga (Interest), p: Laba (Profit)</span>
+                        </div>
+                        <div class="p-2.5 bg-amber-50 text-amber-900 rounded border border-amber-100">
+                            <strong>3. Pendekatan Produksi:</strong><br>
+                            <code>Y = ∑ Nilai Tambah (Value Added)</code><br>
+                            <span class="text-[11px] text-amber-700">Nilai Tambah = Output Industri - Bahan Baku (Input)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 text-xs py-4 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            Spreadsheet Pendapatan Nasional Interaktif &copy; 2026 - Alat Bantu Olah Data Ekonomi Macro SMA & Perkuliahan
+        </div>
+    </footer>
+
+    <script>
+        // Formatting helper
+        function formatNum(num) {
+            return new Intl.NumberFormat('id-ID').format(Math.round(num));
+        }
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-50', 'text-indigo-700', 'border-b-2', 'border-indigo-600');
+                btn.classList.add('text-slate-600');
+            });
+
+            document.getElementById('content-' + tabId).classList.remove('hidden');
+            const activeBtn = document.getElementById('tab-' + tabId);
+            activeBtn.classList.add('bg-indigo-50', 'text-indigo-700', 'border-b-2', 'border-indigo-600');
+            activeBtn.classList.remove('text-slate-600');
+        }
+
+        let chartInstance = null;
+
+        function calculateKonsep() {
+            const gdp = parseFloat(document.getElementById('in-gdp').value) || 0;
+            const wniLuar = parseFloat(document.getElementById('in-wni-luar').value) || 0;
+            const wnaDalam = parseFloat(document.getElementById('in-wna-dalam').value) || 0;
+            const depresiasi = parseFloat(document.getElementById('in-depresiasi').value) || 0;
+            const pajakTL = parseFloat(document.getElementById('in-pajak-tl').value) || 0;
+            const subsidi = parseFloat(document.getElementById('in-subsidi').value) || 0;
+            const labaDitahan = parseFloat(document.getElementById('in-laba-ditahan').value) || 0;
+            const pajakPerseroan = parseFloat(document.getElementById('in-pajak-perseroan').value) || 0;
+            const iuran = parseFloat(document.getElementById('in-iuran').value) || 0;
+            const transfer = parseFloat(document.getElementById('in-transfer').value) || 0;
+            const pajakLangsung = parseFloat(document.getElementById('in-pajak-langsung').value) || 0;
+
+            const gnp = gdp + (wniLuar - wnaDalam);
+            const nnp = gnp - depresiasi;
+            const nni = nnp - pajakTL + subsidi;
+            const pi = (nni + transfer) - (labaDitahan + pajakPerseroan + iuran);
+            const di = pi - pajakLangsung;
+
+            document.getElementById('out-gdp').innerText = 'Rp ' + formatNum(gdp);
+            document.getElementById('out-gnp').innerText = 'Rp ' + formatNum(gnp);
+            document.getElementById('out-nnp').innerText = 'Rp ' + formatNum(nnp);
+            document.getElementById('out-nni').innerText = 'Rp ' + formatNum(nni);
+            document.getElementById('out-pi').innerText = 'Rp ' + formatNum(pi);
+            document.getElementById('out-di').innerText = 'Rp ' + formatNum(di);
+
+            updateChart([gdp, gnp, nnp, nni, pi, di]);
+        }
+
+        function updateChart(dataValues) {
+            const ctx = document.getElementById('konsepChart').getContext('2d');
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['GDP', 'GNP', 'NNP', 'NNI', 'PI', 'DI'],
+                    datasets: [{
+                        label: 'Nilai (Miliar Rp)',
+                        data: dataValues,
+                        backgroundColor: [
+                            '#60a5fa', '#2dd4bf', '#34d399', '#fbbf24', '#fb923c', '#818cf8'
+                        ],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { ticks: { font: { size: 10 } } },
+                        x: { ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function calcPendekatan() {
+            // Pengeluaran
+            const c = parseFloat(document.getElementById('peng-c').value) || 0;
+            const i = parseFloat(document.getElementById('peng-i').value) || 0;
+            const g = parseFloat(document.getElementById('peng-g').value) || 0;
+            const x = parseFloat(document.getElementById('peng-x').value) || 0;
+            const m = parseFloat(document.getElementById('peng-m').value) || 0;
+            const totalPeng = c + i + g + (x - m);
+            document.getElementById('out-pengeluaran').innerText = 'Rp ' + formatNum(totalPeng);
+
+            // Pendapatan
+            const r = parseFloat(document.getElementById('pend-r').value) || 0;
+            const w = parseFloat(document.getElementById('pend-w').value) || 0;
+            const pI = parseFloat(document.getElementById('pend-i').value) || 0;
+            const pP = parseFloat(document.getElementById('pend-p').value) || 0;
+            const totalPend = r + w + pI + pP;
+            document.getElementById('out-pendapatan').innerText = 'Rp ' + formatNum(totalPend);
+
+            // Produksi
+            const v1 = parseFloat(document.getElementById('prod-v1').value) || 0;
+            const v2 = parseFloat(document.getElementById('prod-v2').value) || 0;
+            const v3 = parseFloat(document.getElementById('prod-v3').value) || 0;
+            const totalProd = v1 + v2 + v3;
+            document.getElementById('out-produksi').innerText = 'Rp ' + formatNum(totalProd);
+        }
+
+        function calcPerKapita() {
+            const totalIncome = parseFloat(document.getElementById('pk-gdp').value) || 0;
+            const pop = parseFloat(document.getElementById('pk-pop').value) || 1;
+            const perCapita = totalIncome / pop;
+            document.getElementById('pk-result').innerText = formatNum(perCapita);
+        }
+
+        let gridData = [
+            { id: 1, name: "Konsumsi Rumah Tangga (C)", v2024: 250000, v2025: 280000 },
+            { id: 2, name: "Investasi Swasta (I)", v2024: 110000, v2025: 120000 },
+            { id: 3, name: "Pengeluaran Pemerintah (G)", v2024: 85000, v2025: 95000 },
+            { id: 4, name: "Ekspor Netto (X - M)", v2024: 15000, v2025: 20000 }
+        ];
+
+        function renderSpreadsheet() {
+            const tbody = document.getElementById('sheet-body');
+            tbody.innerHTML = '';
+
+            let total2024 = 0;
+            let total2025 = 0;
+
+            gridData.forEach((row, idx) => {
+                total2024 += row.v2024;
+                total2025 += row.v2025;
+
+                const growth = row.v2024 !== 0 ? ((row.v2025 - row.v2024) / row.v2024 * 100).toFixed(2) : 0;
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition";
+                tr.innerHTML = `
+                    <td class="p-2.5 text-center border-r text-slate-400">${idx + 1}</td>
+                    <td class="p-2.5 border-r font-sans font-medium text-slate-800">
+                        <input type="text" value="${row.name}" onchange="updateRowName(${idx}, this.value)" class="w-full bg-transparent border-none focus:ring-1 focus:ring-indigo-400 rounded px-1">
+                    </td>
+                    <td class="p-2.5 border-r text-right">
+                        <input type="number" value="${row.v2024}" onchange="updateRowVal(${idx}, 'v2024', this.value)" class="w-full text-right bg-transparent border-none focus:ring-1 focus:ring-indigo-400 rounded px-1">
+                    </td>
+                    <td class="p-2.5 border-r text-right">
+                        <input type="number" value="${row.v2025}" onchange="updateRowVal(${idx}, 'v2025', this.value)" class="w-full text-right bg-transparent border-none focus:ring-1 focus:ring-indigo-400 rounded px-1">
+                    </td>
+                    <td class="p-2.5 text-right ${growth >= 0 ? 'text-emerald-600' : 'text-rose-600'} font-bold">
+                        ${growth}%
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const overallGrowth = total2024 !== 0 ? ((total2025 - total2024) / total2024 * 100).toFixed(2) : 0;
+            document.getElementById('foot-val-2024').innerText = 'Rp ' + formatNum(total2024);
+            document.getElementById('foot-val-2025').innerText = 'Rp ' + formatNum(total2025);
+            document.getElementById('foot-growth').innerText = overallGrowth + '%';
+        }
+
+        function updateRowName(idx, val) {
+            gridData[idx].name = val;
+        }
+
+        function updateRowVal(idx, col, val) {
+            gridData[idx][col] = parseFloat(val) || 0;
+            renderSpreadsheet();
+        }
+
+        function addRow() {
+            gridData.push({ id: gridData.length + 1, name: "Sektor Baru", v2024: 0, v2025: 0 });
+            renderSpreadsheet();
+        }
+
+        function resetSpreadsheet() {
+            gridData = [
+                { id: 1, name: "Konsumsi Rumah Tangga (C)", v2024: 250000, v2025: 280000 },
+                { id: 2, name: "Investasi Swasta (I)", v2024: 110000, v2025: 120000 },
+                { id: 3, name: "Pengeluaran Pemerintah (G)", v2024: 85000, v2025: 95000 },
+                { id: 4, name: "Ekspor Netto (X - M)", v2024: 15000, v2025: 20000 }
+            ];
+            renderSpreadsheet();
+        }
+
+        function loadPresetData(type) {
+            document.getElementById('in-gdp').value = 750000;
+            document.getElementById('in-wni-luar').value = 50000;
+            document.getElementById('in-wna-dalam').value = 70000;
+            document.getElementById('in-depresiasi').value = 35000;
+            document.getElementById('in-pajak-tl').value = 20000;
+            document.getElementById('in-subsidi').value = 8000;
+            document.getElementById('in-laba-ditahan').value = 12000;
+            document.getElementById('in-pajak-perseroan').value = 9000;
+            document.getElementById('in-iuran').value = 5000;
+            document.getElementById('in-transfer').value = 15000;
+            document.getElementById('in-pajak-langsung').value = 18000;
+
+            calculateKonsep();
+            calcPendekatan();
+            calcPerKapita();
+        }
+
+        function exportDataCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,No,Komponen,2024,2025\n";
+            gridData.forEach((r, i) => {
+                csvContent += `${i+1},"${r.name}",${r.v2024},${r.v2025}\n`;
+            });
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "data_pendapatan_nasional.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            calculateKonsep();
+            calcPendekatan();
+            calcPerKapita();
+            renderSpreadsheet();
+        };
+    </script>
+</body>
+</html>
